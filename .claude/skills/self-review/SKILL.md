@@ -1,18 +1,18 @@
 ---
 name: self-review
-description: "Run automatically after any code changes in this session. Iterate: fix issues found, then re-run this review, until the review passes clean. Present the summary only when the review is clean. After 5 passes without a clean result, stop and ask the user. Ask the user immediately at any genuine decision point or unexpected discovery before proceeding."
+description: "Run automatically after any code changes in this session. One full pass: fix the clear issues, re-check what the fixes touched, then present a summary that says what was found and fixed. The fresh-eyes review is /code-review, run once before a PR. Ask the user immediately at any genuine decision point or unexpected discovery before proceeding."
 allowed-tools: Read Glob Grep
 ---
 
 # Self-Review
 
-If issues are found: fix them, then re-run this review from the top. Do not present the summary until the review passes with no issues. Maximum 5 passes — if not clean after 5, stop and ask the user. If at any point you reach a decision where the correct fix is unclear or has significant consequences, stop and ask the user before continuing.
+Make one full pass, fix the clear issues, then re-check only what the fixes touched, with the build and tests green. Do not loop the whole review: the session that wrote the code keeps missing the same things, and the independent look is `/code-review`, run once before the PR opens (`AGENTS.md`, Before opening a PR). If at any point you reach a decision where the correct fix is unclear or has significant consequences, stop and ask the user before continuing.
 
-Review all code written in this session against the checklist below. Fix every issue found before presenting. Do not surface the list of bugs found — present only the clean summary.
+Review all code written in this session against the checklist below. Fix every clear issue before presenting, and keep a short note of each for the summary.
 
 **Run this generatively, not confirmationally.** The failure mode is reading the code and tests you just wrote and asking "does this look right?" — that question can only confirm what is there. It cannot find what is missing, because what is missing is not in the list you are reading. For every checklist item, derive from the code what *should* exist, write that down, and diff it against what does. Items that are binary and greppable (a suppression, a stale reference, an unused using) survive the lazier reading; items needing enumeration — test coverage above all — do not.
 
-**This checklist is intentionally thin right now.** KingdomWatch has almost no code yet — an M0 throwaway prototype in `Game/`, and `Core` holding the entity identity types, the keyed RNG and person storage so far. Grow this list as real conventions emerge over time. A checklist item earns its place by having actually caught something once; don't pre-invent items for patterns that don't exist yet.
+A checklist item earns its place by having actually caught something once; don't pre-invent items for patterns that don't exist yet.
 
 ## Checklist
 
@@ -21,7 +21,7 @@ Review all code written in this session against the checklist below. Fix every i
 - Fixed timestep; simulation time never derived from `Time.deltaTime` or wall-clock
 - Own seeded PRNG only — never `UnityEngine.Random` inside `Core`
 - Randomness keyed to stable event/decision identity, not drawn from a mutable per-subsystem stream, wherever execution paths can differ by LOD (see §5 "Randomness must be keyed, not streamed")
-- Each decision type has its own `RandomDomain` value rather than reusing a broad one — draws collide only within a domain, and a collision is silent (see `AGENTS.md`)
+- Each decision type has its own `RandomDomain` value rather than reusing a broad one — draws collide only within a domain, and a collision is silent (see `.claude/rules/core-simulation.md`)
 - Stable iteration order — never iterate a `Dictionary`/`HashSet` and act on the order
 - No reentrant event handling with arbitrary subscriber order (§4)
 
@@ -63,7 +63,7 @@ Judge coverage from the API surface, never from the test list. Before deciding t
 - **Where two branches interact, test the crossing in a single sequence** — a free list that drains and then falls back to allocating, a cache that fills and then evicts, a buffer that grows after being partly recycled. Each branch tested alone can pass while the handover between them is broken
 - **Invariants that hand-maintained bookkeeping can violate get asserted directly** — a count kept alongside a collection, a parallel index, a reverse map. Drive a mixed sequence of operations, then assert the two agree, rather than trusting each operation to have maintained it
 - Values round-trip at the extremes of their own type, not just at comfortable mid-range values — this is what catches a narrowing cast or a silent clamp
-- Tests probe the input space, not just the happy path — for every public entry point, what a caller *can* pass rather than what the docs say they should. Enums accept any cast int; structs have a `default`; sentinels and boundaries need their own cases (`AGENTS.md`, Building)
+- Tests probe the input space, not just the happy path — for every public entry point, what a caller *can* pass rather than what the docs say they should. Enums accept any cast int; structs have a `default`; sentinels and boundaries need their own cases (`.claude/rules/testing.md`)
 - Any public API taking an enum rejects undefined values (`EnumGuard`) — full coverage will not catch this, since the lines still run
 - A collection handed out through a read-only interface can still be cast back and changed unless it really is read-only — test that, rather than trusting the declared type
 - **An allocation test's warm-up must actually reach the working set the measured pass needs.** Count what the measured pass will produce — events published, entries queued — and check it against every preallocated capacity by arithmetic, not by eye. A capacity that is off by a handful (a booking at midnight dispatching twice in one `AdvanceTo`) reports one large growth allocation that looks like a regression in the code under test and is not
@@ -82,6 +82,10 @@ Judge coverage from the API surface, never from the test list. Before deciding t
 
 - After refactors: removed usings, unreferenced private members, unused parameters, orphaned files
 - No commented-out code left behind
+
+**Did we build what was asked?**
+
+- Go back to the issue and the approved plan and check each acceptance criterion, agreed number and out-of-scope line against the diff. `/code-review` looks for bugs in the code, not for a requirement nobody built, so this is the only step that catches one
 
 **Scope discipline**
 
@@ -110,7 +114,7 @@ Judge coverage from the API surface, never from the test list. Before deciding t
 
 **Documentation**
 
-- Check repo docs for sections that need updating based on the changes: `README.md`, `AGENTS.md`, `CLAUDE.md`, and any relevant skill files under `.claude/skills/`
+- Check repo docs for sections that need updating based on the changes: `README.md`, `AGENTS.md`, `CLAUDE.md`, the area rules in `.claude/rules/`, and any relevant skill files under `.claude/skills/`
 - Look for stale references to architecture, services, conventions, build steps, or patterns touched in this session
 - If updates are needed, make them before presenting the summary
 
@@ -121,6 +125,7 @@ Present:
 1. What was done and why (brief)
 2. Architectural tradeoffs or non-obvious decisions
 3. How the work was verified — which invariants were mutation-checked and what the mutation was, plus any matrix cell left deliberately untested and why
-4. Residual concerns where the right approach is genuinely unclear
+4. What the review found and what was done about it, one line each; "nothing found" if so
+5. Residual concerns where the right approach is genuinely unclear
 
-Do NOT list bugs found and fixed. Do NOT ask for approval on obvious decisions.
+Do NOT ask for approval on obvious decisions.
