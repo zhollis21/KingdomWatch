@@ -1,7 +1,7 @@
 ---
 name: self-review
 description: "Run automatically after any code changes in this session. One full pass: fix the clear issues, re-check what the fixes touched, then present a summary that says what was found and fixed. The fresh-eyes review is /code-review, run once before a PR. Ask the user immediately at any genuine decision point or unexpected discovery before proceeding."
-allowed-tools: Read Glob Grep
+allowed-tools: Read Glob Grep Bash(dotnet *)
 ---
 
 # Self-Review
