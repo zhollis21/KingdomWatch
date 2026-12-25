@@ -582,7 +582,9 @@ Confirm the branch name before creating it; it is annoying to rename later.
 
 Create the branch and carry on: the approved plan is the instruction to
 implement, so start building without asking again. Run `/self-review` before
-presenting the result.
+presenting the result. Before opening the PR, commit, run `/code-review` on the
+branch, and push once its findings are dealt with (`AGENTS.md`, Before opening a
+PR).
 
 ---
 
@@ -610,3 +612,4 @@ batch is exactly where a closed or superseded one hides.
 - `/create-issue` — file a new issue with the same evidence bar
 - `/pr-feedback` — the review pass to run once implementation lands and a PR is open
 - `/self-review` — self-review checklist to run after writing code
+- `/code-review` — the built-in fresh-eyes review, run once before the PR opens
